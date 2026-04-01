@@ -1,12 +1,18 @@
 import { useContext, useEffect } from "react";
 import { AuthContext } from "../auth.context";
 import { login, register, logout, getMe } from "../services/auth.api";
+import { isUnauthorizedError } from "../../../services/api";
 
 
 
 export const useAuth = () => {
 
     const context = useContext(AuthContext)
+
+    if (!context) {
+        throw new Error("useAuth must be used within an AuthProvider")
+    }
+
     const { user, setUser, loading, setLoading } = context
 
 
@@ -47,10 +53,10 @@ export const useAuth = () => {
     const handleLogout = async () => {
         setLoading(true)
         try {
-            const data = await logout()
+            await logout()
             setUser(null)
         } catch (err) {
-
+            console.error("Logout error:", err)
         } finally {
             setLoading(false)
         }
@@ -64,14 +70,16 @@ export const useAuth = () => {
                     setUser(data.user)
                 }
             } catch (err) {
-                console.log("Not authenticated or error fetching user")
+                if (!isUnauthorizedError(err) && err?.status !== 401) {
+                    console.error("Error fetching current user:", err)
+                }
             } finally {
                 setLoading(false)
             }
         }
 
         getAndSetUser()
-    }, [])
+    }, [ setLoading, setUser ])
 
     return { user, loading, handleRegister, handleLogin, handleLogout }
 }

@@ -1,10 +1,4 @@
-import axios from "axios"
-
-
-const api = axios.create({
-    baseURL: "http://localhost:3000",
-    withCredentials: true
-})
+import { api, isUnauthorizedError } from "../../../services/api"
 
 export async function register({ username, email, password }) {
     try {
@@ -38,7 +32,8 @@ export async function logout() {
         return response.data
 
     } catch (err) {
-
+        console.error("Logout API error:", err)
+        throw err.response?.data || { message: "Logout failed" }
     }
 }
 
@@ -47,6 +42,10 @@ export async function getMe() {
         const response = await api.get("/api/auth/get-me")
         return response.data
     } catch (err) {
+        if (isUnauthorizedError(err)) {
+            throw { message: "Not authenticated", status: 401 }
+        }
+
         console.error("GetMe API error:", err)
         throw err.response?.data || { message: "Failed to get user" }
     }

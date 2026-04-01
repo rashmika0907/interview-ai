@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import '../style/interview.scss'
 import { useInterview } from '../hooks/useInterview.js'
 import { useNavigate, useParams } from 'react-router'
@@ -56,20 +56,32 @@ const RoadMapDay = ({ day }) => (
     </div>
 )
 
+const ActionCard = ({ title, description, actions }) => (
+    <div className='action-card'>
+        <div className='action-card__content'>
+            <p className='action-card__title'>{title}</p>
+            <p className='action-card__description'>{description}</p>
+        </div>
+        <div className='action-card__actions'>
+            {actions.map((action) => (
+                <button
+                    key={action.label}
+                    onClick={action.onClick}
+                    className={`action-card__button ${action.variant ? `action-card__button--${action.variant}` : ''}`}
+                >
+                    {action.label}
+                </button>
+            ))}
+        </div>
+    </div>
+)
+
 // ── Main Component ────────────────────────────────────────────────────────────
 const Interview = () => {
     const [ activeNav, setActiveNav ] = useState('technical')
-    const { report, getReportById, loading, getResumePdf } = useInterview()
+    const { report, loading, getResumePdf } = useInterview()
     const { interviewId } = useParams()
     const navigate = useNavigate()
-
-    useEffect(() => {
-        if (interviewId) {
-            getReportById(interviewId)
-        }
-    }, [ interviewId ])
-
-
 
     if (loading || !report) {
         return (
@@ -110,18 +122,6 @@ const Interview = () => {
                             </button>
                         ))}
                     </div>
-                    <button
-                        onClick={() => { getResumePdf(interviewId, 'roadmap') }}
-                        className='button primary-button' >
-                        <svg height={"0.8rem"} style={{ marginRight: "0.5rem" }} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
-                        Download Roadmap
-                    </button>
-                    <button
-                        onClick={() => { getResumePdf(interviewId, 'questions') }}
-                        className='button secondary-button' style={{ marginTop: '0.5rem' }}>
-                        <svg height={"0.8rem"} style={{ marginRight: "0.5rem" }} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
-                        Download Questions
-                    </button>
                 </nav>
 
                 <div className='interview-divider' />
@@ -184,6 +184,48 @@ const Interview = () => {
                             <span className='match-score__pct'>%</span>
                         </div>
                         <p className='match-score__sub'>Strong match for this role</p>
+                    </div>
+
+                    <div className='sidebar-divider' />
+
+                    <div className='sidebar-section'>
+                        <p className='sidebar-section__label'>Views & Downloads</p>
+                        <div className='sidebar-actions'>
+                            <ActionCard
+                                title="Roadmap"
+                                description="Open the day-by-day prep plan in the main panel or download it as PDF."
+                                actions={[
+                                    {
+                                        label: 'View Roadmap',
+                                        onClick: () => setActiveNav('roadmap')
+                                    },
+                                    {
+                                        label: 'Download PDF',
+                                        variant: 'primary',
+                                        onClick: () => getResumePdf(interviewId, 'roadmap')
+                                    }
+                                ]}
+                            />
+                            <ActionCard
+                                title="Questions"
+                                description="Switch between technical and behavioral questions, or export the full question pack."
+                                actions={[
+                                    {
+                                        label: 'View Technical',
+                                        onClick: () => setActiveNav('technical')
+                                    },
+                                    {
+                                        label: 'View Behavioral',
+                                        onClick: () => setActiveNav('behavioral')
+                                    },
+                                    {
+                                        label: 'Download PDF',
+                                        variant: 'primary',
+                                        onClick: () => getResumePdf(interviewId, 'questions')
+                                    }
+                                ]}
+                            />
+                        </div>
                     </div>
 
                     <div className='sidebar-divider' />

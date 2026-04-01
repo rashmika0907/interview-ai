@@ -1,5 +1,6 @@
 import React,{useState} from 'react'
 import { useNavigate, Link } from 'react-router'
+import "../auth.form.scss"
 import { useAuth } from '../hooks/useAuth'
 
 const Register = () => {
@@ -18,13 +19,15 @@ const Register = () => {
     }
 
     if(loading){
-        return (<main><h1>Loading.......</h1></main>)
+        return (<main className="auth-shell"><h1>Loading.......</h1></main>)
     }
 
     return (
-        <main>
+        <main className="auth-shell">
             <div className="form-container">
+                <span className="auth-badge">Create Access</span>
                 <h1>Register</h1>
+                <p className="auth-subtitle">Open your private interview studio and start generating premium prep flows.</p>
 
                 <form onSubmit={handleSubmit}>
 
@@ -51,7 +54,7 @@ const Register = () => {
 
                 </form>
 
-                <p>Already have an account? <Link to={"/login"} >Login</Link> </p>
+                <p className="auth-footer">Already have an account? <Link to={"/login"} >Login</Link> </p>
             </div>
         </main>
     )
