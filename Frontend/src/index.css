@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink-950: #060816;
+  --color-ink-900: #0a1020;
+  --color-ink-800: #101a31;
+  --color-ink-700: #172543;
+  --color-mist-200: #d7e6ff;
+  --color-mist-100: #f4f8ff;
+  --color-cyan-400: #51e5ff;
+  --color-blue-400: #6ea8ff;
+  --color-gold-300: #f7c97d;
+  --color-rose-300: #f497b7;
+  --font-display: "Clash Display", "Satoshi", "Segoe UI", sans-serif;
+  --font-body: "General Sans", "Segoe UI", sans-serif;
+  --shadow-glow: 0 0 0 1px rgba(255,255,255,0.06), 0 30px 80px rgba(7, 14, 30, 0.6);
+}
+
+:root {
+  color: var(--color-mist-100);
+  background:
+    radial-gradient(circle at top, rgba(110, 168, 255, 0.16), transparent 30%),
+    radial-gradient(circle at 80% 20%, rgba(244, 151, 183, 0.12), transparent 25%),
+    linear-gradient(180deg, #060816 0%, #09101d 48%, #050814 100%);
+  font-family: var(--font-body);
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: auto;
+  position: relative;
+}
+
+body {
+  min-height: 100vh;
+  overflow-x: hidden;
+  background: transparent;
+  position: relative;
+}
+
+#root {
+  min-height: 100vh;
+  position: relative;
+}
+
+::selection {
+  background: rgba(81, 229, 255, 0.26);
+  color: white;
+}
+
+.text-gradient {
+  background: linear-gradient(135deg, #ffffff 0%, #dceaff 45%, #8fdcff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.glass-panel {
+  background: linear-gradient(180deg, rgba(19, 28, 52, 0.84), rgba(8, 12, 25, 0.78));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: var(--shadow-glow);
+  backdrop-filter: blur(24px);
+}
+
+.section-shell {
+  @apply relative mx-auto w-full max-w-7xl px-6 md:px-10;
+}
+
+.noise-overlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.12;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+  background-size: 90px 90px;
+  mask-image: radial-gradient(circle at center, black, transparent 85%);
+}

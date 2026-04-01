@@ -1,28 +1,79 @@
+const { GoogleGenAI } = require("@google/genai")
+const OpenAI = require("openai")
 const puppeteer = require("puppeteer")
 const fs = require('fs')
+const os = require("os")
 const path = require('path')
+const {
+    AI_PROVIDER,
+    GEMINI_API_KEY,
+    GEMINI_MODEL,
+    GROQ_API_KEY,
+    GROQ_MODEL,
+    PUPPETEER_EXECUTABLE_PATH
+} = require("../config/env")
 
-// Ollama local API configuration
-const OLLAMA_API_URL = "http://localhost:11434/api/generate"
+const geminiClient = GEMINI_API_KEY ? new GoogleGenAI({ apiKey: GEMINI_API_KEY }) : null
+const groqClient = GROQ_API_KEY ? new OpenAI({
+    apiKey: GROQ_API_KEY,
+    baseURL: "https://api.groq.com/openai/v1"
+}) : null
 
-async function callOllama(prompt) {
-    const response = await fetch(OLLAMA_API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            model: "llama3.2",
-            prompt: prompt,
-            stream: false,
-            format: "json"
-        })
+function parseJsonResponse(text) {
+    const sanitizedText = text.trim()
+    const fencedJsonMatch = sanitizedText.match(/```json\s*([\s\S]*?)```/i)
+    const jsonText = fencedJsonMatch ? fencedJsonMatch[1].trim() : sanitizedText
+
+    return JSON.parse(jsonText)
+}
+
+async function generateJsonWithGemini(prompt) {
+    const response = await geminiClient.models.generateContent({
+        model: GEMINI_MODEL,
+        contents: prompt,
+        config: {
+            responseMimeType: "application/json"
+        }
     })
-    
-    if (!response.ok) {
-        throw new Error(`Ollama API error: ${response.status}`)
+
+    if (!response.text) {
+        throw new Error("Gemini returned an empty response.")
     }
-    
-    const data = await response.json()
-    return data.response
+
+    return parseJsonResponse(response.text)
+}
+
+async function generateJsonWithGroq(prompt) {
+    const completion = await groqClient.chat.completions.create({
+        model: GROQ_MODEL,
+        temperature: 0.3,
+        messages: [
+            {
+                role: "system",
+                content: "Return only valid JSON. Do not include markdown fences or explanation."
+            },
+            {
+                role: "user",
+                content: prompt
+            }
+        ]
+    })
+
+    const text = completion.choices?.[0]?.message?.content
+
+    if (!text) {
+        throw new Error("Groq returned an empty response.")
+    }
+
+    return parseJsonResponse(text)
+}
+
+async function generateJson(prompt) {
+    if (AI_PROVIDER === "groq") {
+        return generateJsonWithGroq(prompt)
+    }
+
+    return generateJsonWithGemini(prompt)
 }
 
 async function generateInterviewReport({ resume, selfDescription, jobDescription }) {
@@ -47,17 +98,14 @@ Return ONLY a valid JSON object with this exact structure (no markdown, no expla
     "title": "string - job title"
 }`
 
-    const responseText = await callOllama(prompt)
-    return JSON.parse(responseText)
+    return generateJson(prompt)
 }
 
 
 
 async function generatePdfFromHtml(htmlContent) {
-    // Use workspace temp directory which is writable
-    const tempDir = path.join('/Users/rashmikasharma/Downloads/interview-ai-main', '.puppeteer_temp')
+    const tempDir = path.join(os.tmpdir(), "interview-ai", "puppeteer")
     
-    // Ensure temp directory exists
     if (!fs.existsSync(tempDir)) {
         fs.mkdirSync(tempDir, { recursive: true })
     }
@@ -66,9 +114,8 @@ async function generatePdfFromHtml(htmlContent) {
     
     let browser
     try {
-        browser = await puppeteer.launch({
+        const launchOptions = {
             headless: 'new',
-            executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
             args: [
                 '--no-sandbox',
                 '--disable-setuid-sandbox',
@@ -79,7 +126,13 @@ async function generatePdfFromHtml(htmlContent) {
                 '--disable-gpu'
             ],
             userDataDir: userDataDir
-        })
+        }
+
+        if (PUPPETEER_EXECUTABLE_PATH) {
+            launchOptions.executablePath = PUPPETEER_EXECUTABLE_PATH
+        }
+
+        browser = await puppeteer.launch(launchOptions)
         
         const page = await browser.newPage()
         await page.setContent(htmlContent, { waitUntil: "networkidle0" })
@@ -145,8 +198,7 @@ Return ONLY a valid JSON object with this structure (no markdown, no explanation
 
 The HTML should be professional, ATS-friendly, and visually appealing. Keep it 1-2 pages long.`
 
-    const responseText = await callOllama(prompt)
-    const jsonContent = JSON.parse(responseText)
+    const jsonContent = await generateJson(prompt)
     const pdfBuffer = await generatePdfFromHtml(jsonContent.html)
     return pdfBuffer
 }

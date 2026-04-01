@@ -5,7 +5,7 @@ import { useAuth } from '../hooks/useAuth'
 
 const Login = () => {
 
-    const { loading, handleLogin, user } = useAuth()
+    const { loading, handleLogin } = useAuth()
     const navigate = useNavigate()
 
     const [ email, setEmail ] = useState("")
@@ -18,22 +18,24 @@ const Login = () => {
         try {
             await handleLogin({email,password})
             // Only navigate if login was successful
-            navigate('/')
+            navigate('/app')
         } catch (err) {
             setError(err.message || "Login failed. Please try again.")
         }
     }
 
     if(loading){
-        return (<main><h1>Loading.......</h1></main>)
+        return (<main className="auth-shell"><h1>Loading.......</h1></main>)
     }
 
 
     return (
-        <main>
+        <main className="auth-shell">
             <div className="form-container">
+                <span className="auth-badge">Interview AI</span>
                 <h1>Login</h1>
-                {error && <div style={{color: 'red', marginBottom: '10px'}}>{error}</div>}
+                <p className="auth-subtitle">Step back into your prep workspace and keep the momentum going.</p>
+                {error && <div className="auth-error">{error}</div>}
                 <form onSubmit={handleSubmit}>
                     <div className="input-group">
                         <label htmlFor="email">Email</label>
@@ -49,7 +51,7 @@ const Login = () => {
                     </div>
                     <button className='button primary-button' >Login</button>
                 </form>
-                <p>Don't have an account? <Link to={"/register"} >Register</Link> </p>
+                <p className="auth-footer">Don't have an account? <Link to={"/register"} >Register</Link> </p>
             </div>
         </main>
     )
